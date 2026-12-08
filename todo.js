@@ -27,6 +27,15 @@ function nextId(todos) {
   return todos.reduce((largest, todo) => Math.max(largest, todo.id), 0) + 1;
 }
 
+function validDueDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
 function main(args) {
   const [command, ...params] = args;
   let todos;
@@ -38,9 +47,17 @@ function main(args) {
   }
 
   if (command === 'add') {
-    const title = params.join(' ');
+    const dueIndex = params.indexOf('--due');
+    const title = (dueIndex === -1 ? params : params.slice(0, dueIndex)).join(' ');
     if (title.trim() === '') return fail('Tên việc không được rỗng.');
-    const todo = { id: nextId(todos), title, done: false };
+    let due;
+    if (dueIndex !== -1) {
+      if (dueIndex === 0 || params.length !== dueIndex + 2 || !validDueDate(params[dueIndex + 1])) {
+        return fail('Hạn phải có dạng ngày hợp lệ YYYY-MM-DD.');
+      }
+      due = params[dueIndex + 1];
+    }
+    const todo = { id: nextId(todos), title, done: false, ...(due ? { due } : {}) };
     todos.push(todo);
     try {
       writeTodos(todos);
@@ -57,7 +74,8 @@ function main(args) {
       return;
     }
     for (const todo of todos) {
-      console.log(`#${todo.id} [${todo.done ? 'x' : ' '}] ${todo.title}`);
+      const dueText = todo.due ? ` (hạn ${todo.due})` : '';
+      console.log(`#${todo.id} [${todo.done ? 'x' : ' '}] ${todo.title}${dueText}`);
     }
     return;
   }

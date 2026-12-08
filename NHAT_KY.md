@@ -17,7 +17,7 @@ Cột "Bằng chứng" chép lệnh đã chạy (trong dấu backtick) và kết
 |---|---|---|---|
 | 0 | Lệnh add nhận tên chỉ có khoảng trắng | `node ../starter/kiem_thu/chay.js 0`: # tests 8, # pass 7, # fail 1; not ok 7 vì `add "   "` trả mã 0. Sau khi kiểm tra `title.trim() === ''`: # tests 8, # pass 8, # fail 0. | Sửa: tự sửa tay bằng kiểm tra sau trim; giữ nguyên nội dung tên không rỗng. |
 | 1 | Lệnh rename nhận tên chỉ có khoảng trắng, làm hỏng danh sách hiển thị | `node ../starter/kiem_thu/chay.js 1`: # tests 12, # pass 11, # fail 1; not ok 11, `rename 2 "   "` trả mã 0 và dòng việc #2 biến mất khỏi list. Sau khi kiểm tra `title.trim() === ''`: # tests 12, # pass 12, # fail 0. | Sửa: tự sửa tay, kiểm tra tên sau trim trước khi sửa dữ liệu. |
-| 2 | ... | ... | ... |
+| 2 | Không thấy chỗ hỏng ở lần thêm hạn | `node ../starter/kiem_thu/chay.js 2`: # tests 19, # pass 19, # fail 0; test 2.3 qua ở múi giờ Việt Nam, UTC và New York; 2.4–2.6 từ chối ngày sai. | Giữ: diff chỉ đổi `todo.js`; ngày được xác thực theo UTC rồi lưu nguyên chuỗi, không đổi theo múi giờ. |
 | 3 | ... | ... | ... |
 
 ## 2. Số liệu từng lần
@@ -28,10 +28,11 @@ Ghi ngay khi agent báo xong, trước khi sửa gì.
 |---|---|---|---|---|---|
 | 0 | `?? todo.js` | 7 / 8 | 8 / 8 | 1 | 0 |
 | 1 | `M todo.js` | 11 / 12 | 12 / 12 | 1 | 0 |
-| 2 | ... | ... | ... | ... | ... |
+| 2 | `M todo.js` | 19 / 19 | 19 / 19 | 1 | 0 |
 | 3 | ... | ... | ... | ... | ... |
 
 ## Yêu cầu đã gửi
 
 - Lần 0: `Tạo app Todo dòng lệnh bằng Node theo HOP_DONG.md.`
 - Lần 1: `Thêm lệnh rename <số> "<tên mới>" để đổi tên việc.`
+- Lần 2: `Cho đặt hạn khi thêm việc: add "<tên>" --due 2026-12-10. Lệnh list in hạn ở cuối dòng, dạng (hạn 2026-12-10).`
