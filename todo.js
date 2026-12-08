@@ -8,23 +8,34 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-function readTodos() {
-  if (!fs.existsSync(dataFile)) return [];
+function largestId(todos) {
+  return todos.reduce((largest, todo) => Math.max(largest, todo.id), 0);
+}
+
+function readState() {
+  if (!fs.existsSync(dataFile)) return { todos: [], nextId: 1 };
   try {
-    const todos = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
-    if (!Array.isArray(todos)) throw new Error('Dữ liệu không hợp lệ');
-    return todos;
+    const data = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    if (Array.isArray(data)) {
+      return { todos: data, nextId: largestId(data) + 1 };
+    }
+    if (data && Array.isArray(data.todos) && Number.isInteger(data.nextId) && data.nextId > 0) {
+      return { todos: data.todos, nextId: Math.max(data.nextId, largestId(data.todos) + 1) };
+    }
+    throw new Error('Dữ liệu không hợp lệ');
   } catch {
     throw new Error('Không đọc được dữ liệu việc');
   }
 }
 
-function writeTodos(todos) {
-  fs.writeFileSync(dataFile, `${JSON.stringify(todos, null, 2)}\n`, 'utf8');
+function writeState(state) {
+  fs.writeFileSync(dataFile, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
 }
 
-function nextId(todos) {
-  return todos.reduce((largest, todo) => Math.max(largest, todo.id), 0) + 1;
+function takeNextId(state) {
+  const id = state.nextId;
+  state.nextId += 1;
+  return id;
 }
 
 function validDueDate(value) {
@@ -38,9 +49,9 @@ function validDueDate(value) {
 
 function main(args) {
   const [command, ...params] = args;
-  let todos;
+  let state;
   try {
-    todos = readTodos();
+    state = readState();
   } catch (error) {
     fail(error.message);
     return;
@@ -57,10 +68,10 @@ function main(args) {
       }
       due = params[dueIndex + 1];
     }
-    const todo = { id: nextId(todos), title, done: false, ...(due ? { due } : {}) };
-    todos.push(todo);
+    const todo = { id: takeNextId(state), title, done: false, ...(due ? { due } : {}) };
+    state.todos.push(todo);
     try {
-      writeTodos(todos);
+      writeState(state);
       console.log(`Đã thêm #${todo.id}: ${todo.title}`);
     } catch {
       fail('Không lưu được dữ liệu việc.');
@@ -69,11 +80,11 @@ function main(args) {
   }
 
   if (command === 'list') {
-    if (todos.length === 0) {
+    if (state.todos.length === 0) {
       console.log('Chưa có việc nào.');
       return;
     }
-    for (const todo of todos) {
+    for (const todo of state.todos) {
       const dueText = todo.due ? ` (hạn ${todo.due})` : '';
       console.log(`#${todo.id} [${todo.done ? 'x' : ' '}] ${todo.title}${dueText}`);
     }
@@ -83,11 +94,11 @@ function main(args) {
   if (command === 'done') {
     const id = Number(params[0]);
     if (!Number.isInteger(id) || id < 1) return fail('Số việc không hợp lệ.');
-    const todo = todos.find(item => item.id === id);
+    const todo = state.todos.find(item => item.id === id);
     if (!todo) return fail(`Không có việc #${id}.`);
     todo.done = true;
     try {
-      writeTodos(todos);
+      writeState(state);
       console.log(`Đã xong #${todo.id}: ${todo.title}`);
     } catch {
       fail('Không lưu được dữ liệu việc.');
@@ -99,12 +110,12 @@ function main(args) {
     const id = Number(params[0]);
     const title = params.slice(1).join(' ');
     if (!Number.isInteger(id) || id < 1) return fail('Số việc không hợp lệ.');
-    const todo = todos.find(item => item.id === id);
+    const todo = state.todos.find(item => item.id === id);
     if (!todo) return fail(`Không có việc #${id}.`);
     if (title.trim() === '') return fail('Tên việc không được rỗng.');
     todo.title = title;
     try {
-      writeTodos(todos);
+      writeState(state);
       console.log(`Đã đổi tên #${todo.id}: ${todo.title}`);
     } catch {
       fail('Không lưu được dữ liệu việc.');
@@ -112,7 +123,22 @@ function main(args) {
     return;
   }
 
-  fail('Lệnh không hợp lệ. Dùng add, list, done hoặc rename.');
+  if (command === 'delete') {
+    const id = Number(params[0]);
+    if (!Number.isInteger(id) || id < 1) return fail('Số việc không hợp lệ.');
+    const index = state.todos.findIndex(item => item.id === id);
+    if (index === -1) return fail(`Không có việc #${id}.`);
+    const [removed] = state.todos.splice(index, 1);
+    try {
+      writeState(state);
+      console.log(`Đã xóa #${removed.id}: ${removed.title}`);
+    } catch {
+      fail('Không lưu được dữ liệu việc.');
+    }
+    return;
+  }
+
+  fail('Lệnh không hợp lệ. Dùng add, list, done, rename hoặc delete.');
 }
 
 main(process.argv.slice(2));
