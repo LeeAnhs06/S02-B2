@@ -77,7 +77,24 @@ function main(args) {
     return;
   }
 
-  fail('Lệnh không hợp lệ. Dùng add, list hoặc done.');
+  if (command === 'rename') {
+    const id = Number(params[0]);
+    const title = params.slice(1).join(' ');
+    if (!Number.isInteger(id) || id < 1) return fail('Số việc không hợp lệ.');
+    const todo = todos.find(item => item.id === id);
+    if (!todo) return fail(`Không có việc #${id}.`);
+    if (title.trim() === '') return fail('Tên việc không được rỗng.');
+    todo.title = title;
+    try {
+      writeTodos(todos);
+      console.log(`Đã đổi tên #${todo.id}: ${todo.title}`);
+    } catch {
+      fail('Không lưu được dữ liệu việc.');
+    }
+    return;
+  }
+
+  fail('Lệnh không hợp lệ. Dùng add, list, done hoặc rename.');
 }
 
 main(process.argv.slice(2));
